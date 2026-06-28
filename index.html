@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decimal Explorer: Real-World Math</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --jungle: #27ae60;
+            --ocean: #2980b9;
+            --sun: #f1c40f;
+            --carrot: #e67e22;
+            --paper: #fffcf2;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #eef2f3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            background: white;
+            width: 95%;
+            max-width: 650px;
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            border: 5px solid var(--ocean);
+            text-align: center;
+        }
+
+        /* Progress Map */
+        .map {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            position: relative;
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 50px;
+        }
+        .step {
+            width: 30px; height: 30px;
+            background: white;
+            border: 3px solid #ccc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transition: 0.3s;
+            z-index: 2;
+        }
+        .step.active { background: var(--sun); border-color: var(--carrot); transform: scale(1.2); }
+        .step.complete { background: var(--jungle); border-color: var(--jungle); color: white; }
+
+        /* Word Problem Box */
+        #story-box {
+            background: var(--paper);
+            border-left: 8px solid var(--sun);
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            color: #444;
+            border-radius: 10px;
+            min-height: 60px;
+            line-height: 1.4;
+        }
+
+        #mission-tag {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* Perfectly Aligned Math Grid */
+        .math-grid {
+            display: inline-grid;
+            grid-template-columns: 80px 100px 20px 100px; /* Op, Integer, Dot, Decimal */
+            font-family: 'Fredoka One', cursive;
+            font-size: 3rem;
+            align-items: center;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+
+        .grid-cell { text-align: right; }
+        .dot { text-align: center; color: var(--carrot); }
+        .dec { text-align: left; }
+        .op-sign { text-align: left; color: var(--ocean); padding-left: 10px; }
+
+        .line-span {
+            grid-column: 1 / span 4;
+            height: 5px;
+            background: #333;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+
+        /* RTL Input Box */
+        .answer-area {
+            grid-column: 1 / span 4;
+            background: #f8f9fa;
+            border: 3px dashed var(--ocean);
+            border-radius: 15px;
+            height: 80px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 3rem;
+            color: var(--ocean);
+            letter-spacing: 5px;
+        }
+
+        button {
+            background: var(--jungle);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #1e8449;
+            margin-top: 20px;
+        }
+        button:hover { background: #2ecc71; }
+
+        /* Feedback Popups */
+        #overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .badge { width: 120px; margin-bottom: 20px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="start-screen">
+            <h1 style="color: var(--ocean); font-family: 'Fredoka One';">Decimal Life Quest</h1>
+            <p>Help our characters solve real-world problems! Stage 6 Explorers, remember to align your decimals. Type from <b>Right to Left</b>!</p>
+            <img src="https://cdn-icons-png.flaticon.com/512/2697/2697224.png" width="150">
+            <br>
+            <button onclick="initGame()">Start Mission 🚀</button>
+        </div>
+
+        <div id="play-screen" class="hidden">
+            <div class="map" id="progress-map"></div>
+            
+            <div id="story-box">Loading problem...</div>
+            <div id="mission-tag"></div>
+
+            <div class="math-grid">
+                <!-- Top Number -->
+                <div class="grid-cell"></div>
+                <div class="grid-cell" id="n1-int">0</div>
+                <div class="dot">.</div>
+                <div class="dec" id="n1-dec">00</div>
+
+                <!-- Bottom Number -->
+                <div class="op-sign" id="op-display">+</div>
+                <div class="grid-cell" id="n2-int">0</div>
+                <div class="dot">.</div>
+                <div class="dec" id="n2-dec">00</div>
+
+                <div class="line-span"></div>
+
+                <!-- Input -->
+                <div class="answer-area" id="user-display"></div>
+            </div>
+
+            <p style="color: #777;"><i>Type digits; they will appear from right-to-left!</i></p>
+            <button onclick="checkAnswer()">Check Result</button>
+        </div>
+
+        <div id="end-screen" class="hidden">
+            <h1 id="end-title">Mission Accomplished!</h1>
+            <div id="badge-display"></div>
+            <p id="final-score" style="font-size: 1.5rem;"></p>
+            <button onclick="initGame()">Play New Mission 🔄</button>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <h1 id="feedback-icon" style="font-size: 5rem;"></h1>
+        <h2 id="feedback-msg" style="font-family: 'Fredoka One';"></h2>
+        <p id="feedback-detail" style="font-size: 1.2rem; max-width: 500px;"></p>
+        <button onclick="closeFeedback()">Next Challenge →</button>
+    </div>
+
+    <script>
+        let currentQ = 0;
+        let score = 0;
+        let questions = [];
+        let userEntry = "";
+        const synth = window.speechSynthesis;
+
+        const scenarios = [
+            { text: "Leo bought a notebook for ${n1} and a pen for ${n2}. What is the total cost?", type: "ADD", icon: "🛍️" },
+            { text: "A sunflower grew ${n1} cm in June and ${n2} cm in July. How tall is it now?", type: "ADD", icon: "🌻" },
+            { text: "Emma had ${n1} liters of juice. She poured out ${n2} liters for her friends. How much is left?", type: "SUBTRACT", icon: "🥤" },
+            { text: "The school track is ${n1} meters long. If run ${n2} meters, how much further do you have to go?", type: "SUBTRACT", icon: "🏃" },
+            { text: "A baker used ${n1} kg of flour for bread and ${n2} kg for cakes. How much flour was used in total?", type: "ADD", icon: "🥖" },
+            { text: "A piece of wood was ${n1}m long. Dad cut off ${n2}m. How long is the piece now?", type: "SUBTRACT", icon: "🪵" },
+            { text: "In a race, the winner's time was ${n1} seconds. The runner in second place was ${n2} seconds slower. What was the second time?", type: "ADD", icon: "⏱️" },
+            { text: "You have $ ${n1} in your pocket. You buy a snack for $ ${n2}. How much money do you have left?", type: "SUBTRACT", icon: "💰" }
+        ];
+
+        function speak(msg) {
+            const u = new SpeechSynthesisUtterance(msg);
+            u.pitch = 1.1; u.rate = 1;
+            synth.speak(u);
+        }
+
+        function generateQuestions() {
+            let qSet = [];
+            // Shuffle scenarios for variety
+            let shuffled = [...scenarios].sort(() => 0.5 - Math.random());
+            
+            for(let i=0; i<8; i++) {
+                let n1 = (Math.random() * 20 + 10).toFixed(2);
+                let n2 = (Math.random() * 8 + 1).toFixed(Math.random() > 0.5 ? 2 : 1);
+                
+                // Ensure subtraction is positive
+                if (shuffled[i].type === "SUBTRACT" && parseFloat(n1) < parseFloat(n2)) {
+                    [n1, n2] = [n2, n1];
+                }
+
+                let ans = (shuffled[i].type === "ADD") ? 
+                    (parseFloat(n1) + parseFloat(n2)) : 
+                    (parseFloat(n1) - parseFloat(n2));
+
+                qSet.push({
+                    story: shuffled[i].text.replace("${n1}", n1).replace("${n2}", n2),
+                    type: shuffled[i].type,
+                    v1: n1,
+                    v2: n2,
+                    ans: ans.toFixed(2)
+                });
+            }
+            return qSet;
+        }
+
+        function initGame() {
+            questions = generateQuestions();
+            currentQ = 0; score = 0;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('play-screen').classList.remove('hidden');
+            renderMap();
+            loadQuestion();
+        }
+
+        function renderMap() {
+            const map = document.getElementById('progress-map');
+            map.innerHTML = "";
+            for(let i=0; i<8; i++) {
+                const s = document.createElement('div');
+                s.className = 'step';
+                s.id = `step-${i}`;
+                s.innerText = i+1;
+                map.appendChild(s);
+            }
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQ];
+            userEntry = "";
+            document.getElementById('user-display').innerText = "";
+            
+            // Story & Tag
+            document.getElementById('story-box').innerText = q.story;
+            const tag = document.getElementById('mission-tag');
+            tag.innerText = q.type;
+            tag.style.backgroundColor = q.type === "ADD" ? "var(--jungle)" : "var(--carrot)";
+
+            // Aligned Numbers
+            const p1 = q.v1.split('.');
+            const p2 = q.v2.split('.');
+            document.getElementById('n1-int').innerText = p1[0];
+            document.getElementById('n1-dec').innerText = p1[1] || "00";
+            document.getElementById('op-display').innerText = q.type === "ADD" ? "+" : "-";
+            document.getElementById('n2-int').innerText = p2[0];
+            document.getElementById('n2-dec').innerText = p2[1] || "00";
+
+            // Map update
+            for(let i=0; i<8; i++) {
+                const el = document.getElementById(`step-${i}`);
+                el.className = 'step ' + (i < currentQ ? 'complete' : (i === currentQ ? 'active' : ''));
+            }
+        }
+
+        // RIGHT-TO-LEFT TYPING LOGIC
+        window.addEventListener('keydown', (e) => {
+            if(document.getElementById('play-screen').classList.contains('hidden')) return;
+
+            if((e.key >= '0' && e.key <= '9') || e.key === '.') {
+                userEntry = e.key + userEntry; // Prepend
+                document.getElementById('user-display').innerText = userEntry;
+            } else if (e.key === 'Backspace') {
+                userEntry = userEntry.substring(1);
+                document.getElementById('user-display').innerText = userEntry;
+            } else if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        function checkAnswer() {
+            const q = questions[currentQ];
+            const uVal = parseFloat(userEntry);
+            const cVal = parseFloat(q.ans);
+            
+            const overlay = document.getElementById('overlay');
+            const icon = document.getElementById('feedback-icon');
+            const msg = document.getElementById('feedback-msg');
+            const det = document.getElementById('feedback-detail');
+
+            overlay.style.display = 'flex';
+
+            if(Math.abs(uVal - cVal) < 0.01) {
+                score++;
+                icon.innerText = "🌟";
+                msg.innerText = "Well done!";
+                det.innerText = `Spot on! The answer is ${q.ans}. Your column alignment is perfect.`;
+                speak("Well done!");
+            } else {
+                icon.innerText = "☁️";
+                msg.innerText = "Try again!";
+                let tip = `The correct answer was ${q.ans}. `;
+                if(q.type === "SUBTRACT") tip += "When subtracting, remember to 'exchange' or borrow if the top digit is smaller!";
+                else tip += "Remember to 'carry over' to the next column if your total is 10 or more!";
+                det.innerText = tip;
+                speak("Try again. Look closely at the columns.");
+            }
+        }
+
+        function closeFeedback() {
+            document.getElementById('overlay').style.display = 'none';
+            currentQ++;
+            if(currentQ < 8) loadQuestion();
+            else showEnd();
+        }
+
+        function showEnd() {
+            document.getElementById('play-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `You completed the mission with ${score}/8!`;
+            
+            const b = document.getElementById('badge-display');
+            if(score === 8) {
+                b.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/3112/3112946.png" class="badge"><h3>Legendary Mathematician!</h3>';
+                speak("Incredible! You are a decimal master!");
+            } else {
+                b.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/190/190411.png" class="badge"><h3>Decimal Explorer!</h3>';
+            }
+        }
+    </script>
+</body>
+</html>
